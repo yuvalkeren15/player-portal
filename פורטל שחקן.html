@@ -1,0 +1,1087 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<title>פורטל שחקן</title>
+<link href="https://fonts.googleapis.com/css2?family=Heebo:wght@300;400;500;700;900&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg:#ede8df;--bg2:#f7f3ec;--bg3:#e0d9ce;--bg4:#d4cdc0;
+  --green:#1e5c1e;--green-dim:#b8ddb8;
+  --amber:#a0421a;--amber-dim:#f0d4c0;
+  --blue:#1a4f38;--blue-dim:#b8ddd0;
+  --purple:#7a1818;--purple-dim:#f0c8c8;
+  --red:#a82020;--red-dim:#f5d0d0;
+  --text:#111111;--text2:#4a4a4a;--text3:#888888;
+  --border:#c8bfb0;--r:14px;--rs:10px;
+}
+*{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent;}
+body{font-family:'Heebo',sans-serif;background:var(--bg);color:var(--text);min-height:100vh;direction:rtl;max-width:480px;margin:0 auto;font-size:15px;line-height:1.5;}
+
+.loading-screen{position:fixed;inset:0;background:var(--bg);display:flex;flex-direction:column;align-items:center;justify-content:center;z-index:999;gap:16px;}
+.loading-screen.hide{display:none;}
+.loading-logo{font-size:32px;}
+.loading-text{font-size:14px;color:var(--text2);}
+.spinner{width:24px;height:24px;border:2px solid var(--border);border-top-color:var(--green);border-radius:50%;animation:spin .8s linear infinite;}
+@keyframes spin{to{transform:rotate(360deg);}}
+
+.login-screen{position:fixed;inset:0;background:var(--bg);display:flex;flex-direction:column;align-items:center;justify-content:center;z-index:998;padding:2rem;gap:12px;}
+.login-screen.hide{display:none;}
+.login-logo{font-size:40px;margin-bottom:8px;}
+.login-title{font-size:24px;font-weight:900;letter-spacing:-0.5px;}
+.login-sub{font-size:14px;color:var(--text2);text-align:center;line-height:1.6;}
+.login-input{font-family:'Heebo',sans-serif;font-size:15px;background:var(--bg2);color:var(--text);border:2px solid var(--border);border-radius:var(--r);padding:14px 16px;width:100%;direction:rtl;}
+.login-btn{font-family:'Heebo',sans-serif;font-size:15px;font-weight:700;padding:14px;background:var(--green);color:#000;border:none;border-radius:var(--r);width:100%;cursor:pointer;}
+.login-err{font-size:12px;color:var(--red);text-align:center;min-height:16px;}
+
+.topbar{position:sticky;top:0;z-index:50;background:var(--bg3);border-bottom:2px solid var(--border);padding:12px 16px;display:flex;align-items:center;justify-content:space-between;box-shadow:0 1px 8px rgba(0,0,0,.08);}
+.topbar-logo{font-size:17px;font-weight:900;}
+.topbar-logo .dot{color:var(--green);}
+.topbar-right{display:flex;align-items:center;gap:8px;}
+.topbar-player{font-size:13px;color:var(--text2);}
+.topbar-player strong{color:var(--text);font-weight:500;}
+.logout-btn{font-family:'Heebo',sans-serif;font-size:11px;background:none;color:var(--text3);border:1px solid var(--border);border-radius:6px;padding:3px 8px;cursor:pointer;}
+
+.main-tabs{display:flex;background:var(--bg2);border-bottom:1px solid var(--border);overflow-x:auto;scrollbar-width:none;box-shadow:0 1px 4px rgba(0,0,0,.04);}
+.main-tabs::-webkit-scrollbar{display:none;}
+.mtab{flex:1;min-width:70px;padding:12px 6px;font-family:'Heebo',sans-serif;font-size:13px;font-weight:600;background:none;border:none;color:var(--text2);cursor:pointer;border-bottom:2px solid transparent;white-space:nowrap;}
+.mtab.active{color:var(--green);border-bottom-color:var(--green);font-weight:700;}
+
+.mode-bar{display:flex;background:var(--bg3);border-bottom:1px solid var(--border);padding:0 16px;}
+.mode-btn{flex:1;padding:10px 0;font-family:'Heebo',sans-serif;font-size:13px;font-weight:600;background:none;border:none;color:var(--text2);cursor:pointer;border-bottom:2px solid transparent;}
+.mode-btn.active{color:var(--green);border-bottom-color:var(--green);font-weight:700;}
+
+.player-bar{display:none;background:var(--bg2);border-bottom:1px solid var(--border);padding:10px 16px;gap:8px;align-items:center;}
+.player-bar.show{display:flex;}
+.player-bar select{flex:1;font-family:'Heebo',sans-serif;font-size:13px;background:var(--bg3);color:var(--text);border:1px solid var(--border);border-radius:var(--rs);padding:7px 10px;direction:rtl;}
+.btn-new{font-family:'Heebo',sans-serif;font-size:12px;font-weight:600;padding:7px 12px;background:var(--green);color:#000;border:none;border-radius:var(--rs);cursor:pointer;white-space:nowrap;}
+
+.page{display:none;padding:16px 16px 80px;}
+.page.active{display:block;}
+
+.hero{background:var(--bg2);border:1px solid var(--border);border-radius:var(--r);padding:18px;margin-bottom:14px;position:relative;box-shadow:0 2px 8px rgba(0,0,0,.06);border-top:4px solid var(--green);}
+.hero-top{display:flex;align-items:center;gap:12px;margin-bottom:12px;}
+.avatar{width:56px;height:56px;border-radius:50%;background:var(--green);border:2px solid var(--green);display:flex;align-items:center;justify-content:center;font-size:20px;font-weight:900;color:#fff;flex-shrink:0;}
+.hero-name{font-size:22px;font-weight:900;line-height:1.1;letter-spacing:-0.5px;}
+.hero-sub{font-size:13px;color:var(--text2);margin-top:4px;}
+.edit-btn{position:absolute;top:12px;left:12px;font-family:'Heebo',sans-serif;font-size:11px;background:var(--bg3);color:var(--text2);border:1px solid var(--border);border-radius:6px;padding:4px 10px;cursor:pointer;display:none;}
+.edit-btn.show{display:block;}
+.tags{display:flex;gap:6px;flex-wrap:wrap;}
+.tag{font-size:12px;padding:4px 11px;background:var(--green-dim);color:var(--green);border-radius:20px;border:1px solid var(--border);font-weight:500;}
+
+.stats{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin-bottom:12px;}
+.stat{background:var(--bg2);border:1px solid var(--border);border-top:3px solid var(--green);border-radius:var(--rs);padding:12px 8px;text-align:center;box-shadow:0 1px 4px rgba(0,0,0,.06);}
+.stat-n{font-size:26px;font-weight:900;color:var(--green);}
+.stat-l{font-size:12px;color:var(--text2);margin-top:3px;}
+
+.sec{background:var(--bg2);border:1px solid var(--border);border-radius:var(--r);margin-bottom:12px;overflow:hidden;box-shadow:0 1px 4px rgba(0,0,0,.04);}
+.sec-head{display:flex;align-items:center;justify-content:space-between;padding:15px 16px;cursor:pointer;user-select:none;background:var(--bg3);border-bottom:2px solid var(--border);}
+.sec-head-left{display:flex;align-items:center;gap:10px;}
+.sec-icon{width:34px;height:34px;border-radius:9px;display:flex;align-items:center;justify-content:center;font-size:16px;flex-shrink:0;}
+.ic-green{background:var(--green);color:#fff;}
+.ic-amber{background:var(--amber);color:#fff;}
+.ic-blue{background:var(--blue);color:#fff;}
+.ic-purple{background:var(--purple);color:#fff;}
+.sec-title{font-size:16px;font-weight:800;letter-spacing:-0.3px;color:var(--text);}
+.sec-count{font-size:12px;color:var(--text2);background:var(--bg3);padding:3px 10px;border-radius:20px;}
+.chevron{font-size:12px;color:var(--text3);transition:transform .2s;}
+.chevron.open{transform:rotate(180deg);}
+.sec-body{display:none;border-top:1px solid var(--border);}
+.sec-body.open{display:block;}
+
+/* LOG / VIDEO ROWS */
+.log-row{padding:14px 16px;border-bottom:1px solid var(--border);}
+.log-row:last-child{border-bottom:none;}
+.log-date-lbl{font-size:11px;color:var(--text3);margin-bottom:4px;text-transform:uppercase;letter-spacing:0.05em;}
+.log-title{font-size:15px;font-weight:700;margin-bottom:5px;}
+.log-meta{font-size:12px;color:var(--text2);display:flex;gap:6px;flex-wrap:wrap;margin-bottom:4px;}
+.log-chip{font-size:11px;padding:2px 8px;border-radius:20px;background:var(--bg3);border:1px solid var(--border);}
+.log-chip.green{background:var(--green-dim);color:var(--green);border-color:transparent;}
+.log-chip.blue{background:var(--blue-dim);color:var(--blue);border-color:transparent;}
+.log-point{display:flex;gap:7px;align-items:flex-start;font-size:13px;color:var(--text2);margin-bottom:4px;}
+.log-dot{width:5px;height:5px;border-radius:50%;flex-shrink:0;margin-top:5px;}
+
+.vid-row{padding:12px 14px;border-bottom:1px solid var(--border);display:flex;gap:10px;align-items:flex-start;}
+.vid-row:last-child{border-bottom:none;}
+.vid-thumb{width:56px;height:38px;border-radius:6px;background:var(--bg3);border:1px solid var(--border);display:flex;align-items:center;justify-content:center;font-size:18px;flex-shrink:0;text-decoration:none;}
+.vid-info{flex:1;min-width:0;}
+.vid-title{font-size:13px;font-weight:600;margin-bottom:2px;}
+.vid-meta-txt{font-size:11px;color:var(--text2);margin-bottom:4px;}
+.vid-link{display:inline-flex;align-items:center;gap:4px;font-size:11px;font-weight:500;color:var(--blue);background:var(--blue-dim);padding:3px 9px;border-radius:6px;text-decoration:none;margin-top:2px;border:1px solid rgba(88,166,255,.2);}
+
+.clip-row{padding:12px 14px;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;gap:8px;}
+.clip-row:last-child{border-bottom:none;}
+.clip-name{font-size:13px;font-weight:500;}
+.clip-date-lbl{font-size:11px;color:var(--text2);margin-top:2px;}
+.clip-btn-watch{font-family:'Heebo',sans-serif;font-size:11px;font-weight:600;padding:5px 12px;background:var(--blue-dim);color:var(--blue);border:1px solid rgba(88,166,255,.2);border-radius:6px;cursor:pointer;white-space:nowrap;text-decoration:none;display:inline-block;}
+
+/* BOOKING */
+.slot-item{padding:11px 14px;border-bottom:1px solid var(--border);display:flex;align-items:center;gap:10px;}
+.slot-item:last-child{border-bottom:none;}
+.slot-info{flex:1;}
+.slot-time{font-size:15px;font-weight:700;}
+.slot-location{font-size:13px;color:var(--text2);margin-top:3px;}
+.slot-status{font-size:10px;font-weight:600;padding:3px 9px;border-radius:20px;}
+.slot-open{background:var(--green);color:#fff;}
+.slot-booked{background:var(--amber-dim);color:var(--amber);}
+.slot-mine{background:var(--blue-dim);color:var(--blue);}
+.btn-book{font-family:'Heebo',sans-serif;font-size:13px;font-weight:700;padding:8px 16px;background:var(--green);color:#000;border:none;border-radius:var(--rs);cursor:pointer;}
+.btn-cancel-book{font-family:'Heebo',sans-serif;font-size:12px;padding:6px 14px;background:none;color:var(--red);border:1px solid var(--red-dim);border-radius:var(--rs);cursor:pointer;}
+
+/* CLIP REQUEST */
+.req-row{padding:12px 14px;border-bottom:1px solid var(--border);}
+.req-row:last-child{border-bottom:none;}
+.req-title{font-size:13px;font-weight:600;margin-bottom:3px;}
+.req-date{font-size:11px;color:var(--text3);}
+.req-status{font-size:10px;font-weight:600;padding:2px 8px;border-radius:20px;display:inline-block;margin-top:4px;}
+.req-pending{background:var(--amber-dim);color:var(--amber);}
+.req-done{background:var(--green-dim);color:var(--green);}
+
+/* GOAL */
+.goal-row{display:flex;align-items:center;gap:10px;padding:11px 14px;border-bottom:1px solid var(--border);}
+.goal-row:last-child{border-bottom:none;}
+.goal-check{width:24px;height:24px;border-radius:50%;border:2px solid var(--border);flex-shrink:0;cursor:pointer;display:flex;align-items:center;justify-content:center;font-size:13px;transition:all .15s;}
+.goal-check.done{background:var(--green);border-color:var(--green);color:#fff;}
+.goal-check.wip{border-color:var(--amber);}
+.goal-text{flex:1;font-size:14px;line-height:1.5;}
+.pill{font-size:11px;font-weight:600;padding:3px 10px;border-radius:20px;white-space:nowrap;}
+.pill-green{background:var(--green);color:#fff;}
+.pill-amber{background:var(--amber);color:#fff;}
+.pill-gray{background:var(--bg3);color:var(--text2);}
+
+/* MATCH */
+.match-item{padding:13px 14px;border-bottom:1px solid var(--border);}
+.match-item:last-child{border-bottom:none;}
+.match-header{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;}
+.match-title-txt{font-size:13px;font-weight:700;}
+.match-date-lbl{font-size:11px;color:var(--text3);}
+.ratings-grid{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:8px;}
+.rating-row{display:flex;align-items:center;justify-content:space-between;background:var(--bg3);border-radius:6px;padding:6px 10px;}
+.rating-label{font-size:12px;color:var(--text2);}
+.rating-val{font-size:16px;font-weight:800;}
+.rating-val.high{color:var(--green);}
+.rating-val.mid{color:var(--amber);}
+.rating-val.low{color:var(--red);}
+.match-notes{font-size:12px;color:var(--text2);line-height:1.5;padding:8px 10px;background:var(--bg3);border-radius:6px;}
+
+/* DAILY */
+.day-card{background:var(--bg2);border:1px solid var(--border);border-radius:var(--r);margin-bottom:12px;overflow:hidden;box-shadow:0 1px 4px rgba(0,0,0,.04);}
+.day-header{padding:12px 14px;border-bottom:1px solid var(--border);}
+.day-date-title{font-size:13px;font-weight:700;}
+.day-body{padding:12px 14px;display:flex;flex-direction:column;gap:10px;}
+.sleep-row{display:flex;align-items:center;gap:10px;}
+.sleep-icon{font-size:18px;}
+.sleep-info{flex:1;}
+.sleep-label{font-size:11px;color:var(--text2);margin-bottom:2px;}
+.sleep-val{font-size:15px;font-weight:700;}
+.sleep-bar{height:5px;background:var(--bg3);border-radius:3px;margin-top:4px;overflow:hidden;}
+.sleep-fill{height:100%;border-radius:3px;}
+.activities-row{display:flex;flex-wrap:wrap;gap:6px;}
+.act-chip{font-size:11px;font-weight:500;padding:3px 9px;border-radius:20px;border:1px solid;}
+.act-gym{background:rgba(161,113,247,.15);color:var(--purple);border-color:rgba(161,113,247,.3);}
+.act-tech{background:rgba(63,185,80,.15);color:var(--green);border-color:rgba(63,185,80,.3);}
+.act-fitness{background:rgba(210,153,34,.15);color:var(--amber);border-color:rgba(210,153,34,.3);}
+.act-run{background:rgba(88,166,255,.15);color:var(--blue);border-color:rgba(88,166,255,.3);}
+.act-stretch{background:rgba(57,211,83,.15);color:#39d353;border-color:rgba(57,211,83,.3);}
+.act-coaching{background:rgba(248,81,73,.15);color:var(--red);border-color:rgba(248,81,73,.3);}
+.act-video{background:rgba(88,166,255,.15);color:var(--blue);border-color:rgba(88,166,255,.3);}
+.act-rest{background:var(--bg3);color:var(--text2);border-color:var(--border);}
+.meal-section{display:flex;flex-direction:column;gap:5px;}
+.meal-lbl{font-size:11px;color:var(--text2);font-weight:500;}
+.meal-item{display:flex;align-items:center;gap:8px;font-size:12px;}
+.meal-dot{width:5px;height:5px;border-radius:50%;background:var(--green);flex-shrink:0;}
+.meal-note{font-size:12px;color:var(--text2);font-style:italic;}
+.day-div{height:1px;background:var(--border);}
+
+.saving{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:var(--bg2);border:1px solid var(--border);border-radius:20px;padding:8px 16px;font-size:12px;color:var(--text2);display:none;z-index:200;gap:8px;align-items:center;}
+.saving.show{display:flex;}
+
+.add-strip{padding:10px 14px;border-top:1px solid var(--border);display:none;}
+.add-strip.show{display:block;}
+.coach-strip{display:none;padding:10px 14px;border-top:1px solid var(--border);}
+.coach-strip.show{display:flex;gap:8px;flex-wrap:wrap;}
+.player-strip{padding:10px 14px;border-top:1px solid var(--border);}
+.btn-add{font-family:'Heebo',sans-serif;font-size:13px;font-weight:600;padding:8px 14px;background:none;color:var(--green);border:1px solid var(--green-dim);border-radius:var(--rs);cursor:pointer;}
+.btn-player-a{font-family:'Heebo',sans-serif;font-size:13px;font-weight:600;padding:8px 14px;background:none;color:var(--blue);border:1px solid var(--blue-dim);border-radius:var(--rs);cursor:pointer;}
+.inner-form{display:flex;flex-direction:column;gap:8px;}
+.inner-form input,.inner-form textarea,.inner-form select{font-family:'Heebo',sans-serif;font-size:14px;background:var(--bg3);color:var(--text);border:1px solid var(--border);border-radius:var(--rs);padding:11px 13px;direction:rtl;width:100%;}
+.inner-form textarea{resize:none;height:70px;}
+.form-btns{display:flex;gap:8px;}
+.btn-save{font-family:'Heebo',sans-serif;font-size:14px;font-weight:700;padding:10px 20px;background:var(--green);color:#000;border:none;border-radius:var(--rs);cursor:pointer;}
+.btn-cancel{font-family:'Heebo',sans-serif;font-size:14px;padding:10px 14px;background:none;color:var(--text2);border:1px solid var(--border);border-radius:var(--rs);cursor:pointer;}
+
+.act-picker{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0;}
+.act-pick-btn{font-family:'Heebo',sans-serif;font-size:12px;padding:5px 11px;border-radius:20px;border:1px solid var(--border);background:var(--bg3);color:var(--text2);cursor:pointer;}
+.act-pick-btn.sel-gym{background:rgba(161,113,247,.2);color:var(--purple);border-color:var(--purple);}
+.act-pick-btn.sel-tech{background:rgba(63,185,80,.2);color:var(--green);border-color:var(--green);}
+.act-pick-btn.sel-fitness{background:rgba(210,153,34,.2);color:var(--amber);border-color:var(--amber);}
+.act-pick-btn.sel-run{background:rgba(88,166,255,.2);color:var(--blue);border-color:var(--blue);}
+.act-pick-btn.sel-stretch{background:rgba(57,211,83,.2);color:#39d353;border-color:#39d353;}
+.act-pick-btn.sel-coaching{background:rgba(248,81,73,.2);color:var(--red);border-color:var(--red);}
+.act-pick-btn.sel-video{background:rgba(88,166,255,.2);color:var(--blue);border-color:var(--blue);}
+.act-pick-btn.sel-rest{background:var(--bg4);color:var(--text);border-color:var(--text3);}
+
+.sleep-slider-row{display:flex;align-items:center;gap:12px;}
+.sleep-slider-row input[type=range]{flex:1;accent-color:var(--blue);}
+.sleep-num{font-size:15px;font-weight:700;color:var(--blue);min-width:30px;text-align:center;}
+
+.stars{display:flex;gap:4px;flex-wrap:wrap;}
+.star-btn{width:26px;height:26px;border-radius:6px;border:1px solid var(--border);background:var(--bg3);color:var(--text2);font-size:11px;font-weight:700;cursor:pointer;font-family:'Heebo',sans-serif;}
+.star-btn.sel{background:var(--green);border-color:var(--green);color:#000;}
+
+.overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,.75);z-index:100;align-items:flex-end;justify-content:center;}
+.overlay.show{display:flex;}
+.modal{background:var(--bg2);border:1px solid var(--border);border-radius:16px 16px 0 0;padding:20px 16px 32px;width:100%;max-width:480px;direction:rtl;max-height:90vh;overflow-y:auto;box-shadow:0 -4px 20px rgba(0,0,0,.1);}
+.modal-title{font-size:16px;font-weight:800;margin-bottom:16px;}
+.modal label{font-size:12px;color:var(--text2);display:block;margin-bottom:4px;margin-top:12px;}
+.modal input,.modal select,.modal textarea{font-family:'Heebo',sans-serif;font-size:14px;background:var(--bg3);color:var(--text);border:1px solid var(--border);border-radius:var(--rs);padding:10px 12px;direction:rtl;width:100%;}
+.modal textarea{resize:none;height:75px;}
+.modal-btns{display:flex;gap:8px;margin-top:18px;}
+.rating-input-row{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;}
+.rating-input-label{font-size:13px;color:var(--text2);flex:1;}
+.empty{padding:20px 14px;text-align:center;color:var(--text3);font-size:13px;}
+.section-label{font-size:11px;color:var(--text3);padding:8px 14px;border-bottom:1px solid var(--border);}
+
+/* CLIP ORDER BUTTONS */
+.clip-opt-btn{font-family:'Heebo',sans-serif;font-size:12px;font-weight:500;padding:9px 8px;border-radius:8px;border:1px solid var(--border);background:var(--bg2);color:var(--text);cursor:pointer;text-align:center;transition:all .15s;}
+.clip-opt-btn.selected{background:var(--green);border-color:var(--green);color:#fff;font-weight:700;}
+</style>
+</head>
+<body>
+
+<div class="loading-screen" id="loadingScreen">
+  <div class="loading-logo">◆</div>
+  <div class="spinner"></div>
+  <div class="loading-text">טוען פורטל...</div>
+</div>
+
+<div class="login-screen hide" id="loginScreen">
+  <div class="login-logo">◆</div>
+  <div class="login-title">פורטל שחקן</div>
+  <div class="login-sub">הכנס את קוד הגישה האישי שלך</div>
+  <input class="login-input" type="text" id="loginCode" placeholder="קוד גישה" autocomplete="off">
+  <button class="login-btn" onclick="doLogin()">כניסה</button>
+  <div class="login-err" id="loginErr"></div>
+</div>
+
+<div class="saving" id="savingIndicator">
+  <div class="spinner" style="width:14px;height:14px;"></div><span>שומר...</span>
+</div>
+
+<div id="appWrapper" style="display:none;">
+
+<div class="topbar">
+  <div class="topbar-logo">◆ פורטל<span class="dot">.</span></div>
+  <div class="topbar-right">
+    <div class="topbar-player">שלום, <strong id="headerName">—</strong></div>
+    <button class="logout-btn" onclick="doLogout()">יציאה</button>
+  </div>
+</div>
+
+<div class="main-tabs">
+  <button class="mtab active" onclick="switchPage('profile',this)">👤 פרופיל</button>
+  
+  <button class="mtab" onclick="switchPage('goals',this)">◎ יעדים</button>
+  
+  <button class="mtab" onclick="switchPage('videos',this)">▶ וידיאו</button>
+</div>
+
+<div class="mode-bar" id="modeBar" style="display:none;">
+  <button class="mode-btn active" onclick="setMode('player')">👤 שחקן</button>
+  <button class="mode-btn" onclick="setMode('coach')">◎ מאמן</button>
+</div>
+
+<div class="player-bar" id="playerBar">
+  <select id="playerSel" onchange="switchPlayer(this.value)"></select>
+  <button class="btn-new" onclick="openModal('addPlayerModal')">+ חדש</button>
+</div>
+
+<!-- PROFILE -->
+<div class="page active" id="page-profile">
+  <div class="hero">
+    <button class="edit-btn" id="editBtn" onclick="openModal('editModal')">✏️ עריכה</button>
+    <div class="hero-top">
+      <div class="avatar" id="heroAvatar">—</div>
+      <div>
+        <div class="hero-name" id="heroName">טוען...</div>
+        <div class="hero-sub" id="heroSub"></div>
+      </div>
+    </div>
+    <div class="tags">
+      <span class="tag" id="tagYear"></span>
+      <span class="tag" id="tagPos"></span>
+      <span class="tag" id="tagTeam"></span>
+      <span class="tag">עונה 2026–2027</span>
+    </div>
+  </div>
+  <div class="stats">
+    <div class="stat"><div class="stat-n" id="stTr">0</div><div class="stat-l">אימונים אישיים</div></div>
+    <div class="stat"><div class="stat-n" id="stVid">0</div><div class="stat-l">ניתוחי משחקים</div></div>
+    
+  </div>
+
+  <!-- TRAINING LOG -->
+  <div class="sec">
+    <div class="sec-head" onclick="toggleSec(this)">
+      <div class="sec-head-left"><div class="sec-icon ic-green">◉</div><span class="sec-title">יומן אימונים</span></div>
+      <div style="display:flex;align-items:center;gap:8px;"><span class="sec-count" id="logCount">0 אימונים</span><span class="chevron open">▾</span></div>
+    </div>
+    <div class="sec-body open" id="logBody">
+      <!-- BOOK SLOT -->
+      <div class="section-label coach-only-label" id="bookingLabel" style="display:none;">◈ קביעת אימון אישי</div>
+      <div id="slotListTraining"><div class="empty" id="noSlotsTraining" style="display:none;">אין מקומות פנויים השבוע</div></div>
+      <div class="section-label" style="margin-top:0;" id="logHistoryLabel">היסטוריה</div>
+      <div id="logList"><div class="empty">אין אימונים עדיין</div></div>
+      <div class="add-strip" id="addLogStrip">
+        <div class="inner-form">
+          <input type="text" id="logDateIn" placeholder="תאריך">
+          <input type="text" id="logTitleIn" placeholder="נושא האימון">
+          <input type="text" id="logGoodIn" placeholder="✅ נקודה חיובית">
+          <input type="text" id="logWorkIn" placeholder="⬆️ לעבודה">
+          <div class="form-btns"><button class="btn-save" onclick="addLog()">שמור</button><button class="btn-cancel" onclick="hideStrip('addLogStrip')">ביטול</button></div>
+        </div>
+      </div>
+      <!-- ADD SLOT (coach) -->
+      <div class="add-strip" id="addSlotTrainingStrip">
+        <div class="inner-form">
+          <input type="text" id="slotTrainingDay" placeholder="יום + שעה (למשל: ראשון 16:00)">
+          <input type="text" id="slotTrainingLoc" placeholder="מגרש / מיקום">
+          <div class="form-btns"><button class="btn-save" onclick="addSlot('training')">פרסם</button><button class="btn-cancel" onclick="hideStrip('addSlotTrainingStrip')">ביטול</button></div>
+        </div>
+      </div>
+      <div class="coach-strip" id="logCoach">
+        <button class="btn-add" onclick="showStrip('addLogStrip')">+ אימון חדש</button>
+        <button class="btn-add" onclick="showStrip('addSlotTrainingStrip')">+ מקום פנוי</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- VIDEO ANALYSIS -->
+  <div class="sec">
+    <div class="sec-head" onclick="toggleSec(this)">
+      <div class="sec-head-left"><div class="sec-icon ic-blue">▶</div><span class="sec-title">ניתוחי וידיאו</span></div>
+      <div style="display:flex;align-items:center;gap:8px;"><span class="sec-count" id="vidCount">0 ניתוחים</span><span class="chevron open">▾</span></div>
+    </div>
+    <div class="sec-body open" id="vidBody">
+      <div class="section-label" id="vidBookingLabel" style="display:none;">◈ קביעת פגישת ניתוח</div>
+      <div id="slotListVideo"></div>
+      <div class="section-label">היסטוריה</div>
+      <div id="vidList"><div class="empty">אין ניתוחים עדיין</div></div>
+      <div class="add-strip" id="addVidStrip">
+        <div class="inner-form">
+          <input type="text" id="vidTitleIn" placeholder="שם המשחק">
+          <input type="text" id="vidDateIn" placeholder="תאריך">
+          <input type="url" id="vidLinkIn" placeholder="קישור לסרטון">
+          <input type="text" id="vidNotesIn" placeholder="נקודות עיקריות">
+          <div class="form-btns"><button class="btn-save" onclick="addVid()">שמור</button><button class="btn-cancel" onclick="hideStrip('addVidStrip')">ביטול</button></div>
+        </div>
+      </div>
+      <div class="add-strip" id="addSlotVideoStrip">
+        <div class="inner-form">
+          <input type="text" id="slotVideoDay" placeholder="יום + שעה (למשל: שלישי 17:00)">
+          <input type="text" id="slotVideoLoc" placeholder="מיקום הפגישה">
+          <div class="form-btns"><button class="btn-save" onclick="addSlot('video')">פרסם</button><button class="btn-cancel" onclick="hideStrip('addSlotVideoStrip')">ביטול</button></div>
+        </div>
+      </div>
+      <div class="coach-strip" id="vidCoach">
+        <button class="btn-add" onclick="showStrip('addVidStrip')">+ ניתוח חדש</button>
+        <button class="btn-add" onclick="showStrip('addSlotVideoStrip')">+ מקום פנוי</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- CLIPS -->
+  <div class="sec">
+    <div class="sec-head" onclick="toggleSec(this)">
+      <div class="sec-head-left"><div class="sec-icon ic-purple">★</div><span class="sec-title">קליפי ביצועים</span></div>
+      <div style="display:flex;align-items:center;gap:8px;"><span class="sec-count" id="clipCount">0 קליפים</span><span class="chevron open">▾</span></div>
+    </div>
+    <div class="sec-body open" id="clipBody">
+      <div id="clipList"><div class="empty">אין קליפים עדיין</div></div>
+      <div id="clipReqList"></div>
+      <div class="add-strip" id="addClipStrip">
+        <div class="inner-form">
+          <input type="text" id="clipNameIn" placeholder="שם הקליפ">
+          <input type="text" id="clipDateIn" placeholder="תאריך + משך">
+          <input type="url" id="clipLinkIn" placeholder="קישור לקליפ">
+          <div class="form-btns"><button class="btn-save" onclick="addClip()">שמור</button><button class="btn-cancel" onclick="hideStrip('addClipStrip')">ביטול</button></div>
+        </div>
+      </div>
+      <!-- Player: order clip with pricing -->
+      <div class="add-strip" id="reqClipStrip">
+        <div style="padding:4px 0 12px;">
+          <div style="font-size:14px;font-weight:700;margin-bottom:4px;">הכן לי קליפ ביצועים</div>
+          <div style="font-size:12px;color:var(--text2);margin-bottom:14px;">בחר את סוג הקליפ שמתאים לך — המחיר יחושב אוטומטית</div>
+
+          <!-- TYPE TABS -->
+          <div style="display:flex;gap:6px;margin-bottom:14px;">
+            <button id="clipTypeWatch" onclick="setClipType('watch')" style="flex:1;font-family:'Heebo',sans-serif;font-size:12px;font-weight:600;padding:8px 4px;border-radius:8px;border:2px solid var(--green);background:var(--green);color:#fff;cursor:pointer;">נתח לי משחקים ותוציא את הקטעים הטובים</button>
+            <button id="clipTypeEdit" onclick="setClipType('edit')" style="flex:1;font-family:'Heebo',sans-serif;font-size:12px;font-weight:600;padding:8px 4px;border-radius:8px;border:2px solid var(--border);background:none;color:var(--text2);cursor:pointer;">אני שולח קטעים</button>
+            <button id="clipTypeCombo" onclick="setClipType('combo')" style="flex:1;font-family:'Heebo',sans-serif;font-size:12px;font-weight:600;padding:8px 4px;border-radius:8px;border:2px solid var(--border);background:none;color:var(--text2);cursor:pointer;">שילוב</button>
+          </div>
+
+          <!-- WATCH OPTIONS -->
+          <div id="clipOptWatch">
+            <div style="font-size:12px;color:var(--text2);margin-bottom:8px;">כמה משחקים לצפות?</div>
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:12px;" id="watchOptions">
+              <button class="clip-opt-btn" data-price="400" data-label="2 משחקים" onclick="selectWatchOpt(this)">2 משחקים — 400 ₪</button>
+              <button class="clip-opt-btn" data-price="520" data-label="3 משחקים" onclick="selectWatchOpt(this)">3 משחקים — 520 ₪</button>
+              <button class="clip-opt-btn" data-price="620" data-label="4 משחקים" onclick="selectWatchOpt(this)">4 משחקים — 620 ₪</button>
+              <button class="clip-opt-btn" data-price="750" data-label="5 משחקים" onclick="selectWatchOpt(this)">5 משחקים — 750 ₪</button>
+              <button class="clip-opt-btn" data-price="880" data-label="6 משחקים" style="grid-column:1/-1;" onclick="selectWatchOpt(this)">6 משחקים — 880 ₪</button>
+            </div>
+          </div>
+
+          <!-- EDIT OPTIONS -->
+          <div id="clipOptEdit" style="display:none;">
+            <div style="font-size:12px;color:var(--text2);margin-bottom:8px;">כמה קטעים תשלח?</div>
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:12px;">
+              <button class="clip-opt-btn" data-price="200" data-label="עד 10 קטעים" onclick="selectWatchOpt(this)">עד 10 קטעים — 200 ₪</button>
+              <button class="clip-opt-btn" data-price="280" data-label="עד 20 קטעים" onclick="selectWatchOpt(this)">עד 20 קטעים — 280 ₪</button>
+              <button class="clip-opt-btn" data-price="360" data-label="עד 30 קטעים" onclick="selectWatchOpt(this)">עד 30 קטעים — 360 ₪</button>
+              <button class="clip-opt-btn" data-price="440" data-label="עד 40 קטעים" onclick="selectWatchOpt(this)">עד 40 קטעים — 440 ₪</button>
+            </div>
+          </div>
+
+          <!-- COMBO OPTIONS -->
+          <div id="clipOptCombo" style="display:none;">
+            <div style="font-size:12px;color:var(--text2);margin-bottom:6px;">משחקים שאצפה בהם:</div>
+            <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-bottom:10px;" id="comboWatchOpts">
+              <button class="clip-opt-btn combo-w" data-val="0" data-price="0" onclick="selectCombo('w',this)">ללא — 0 ₪</button>
+              <button class="clip-opt-btn combo-w" data-val="1" data-price="280" onclick="selectCombo('w',this)">1 — 280 ₪</button>
+              <button class="clip-opt-btn combo-w" data-val="2" data-price="400" onclick="selectCombo('w',this)">2 — 400 ₪</button>
+              <button class="clip-opt-btn combo-w" data-val="3" data-price="520" onclick="selectCombo('w',this)">3 — 520 ₪</button>
+              <button class="clip-opt-btn combo-w" data-val="4" data-price="620" onclick="selectCombo('w',this)">4 — 620 ₪</button>
+              <button class="clip-opt-btn combo-w" data-val="5" data-price="750" onclick="selectCombo('w',this)">5 — 750 ₪</button>
+            </div>
+            <div style="font-size:12px;color:var(--text2);margin-bottom:6px;">קטעים שאשלח:</div>
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:10px;">
+              <button class="clip-opt-btn combo-e" data-price="0" onclick="selectCombo('e',this)">ללא — 0 ₪</button>
+              <button class="clip-opt-btn combo-e" data-price="200" onclick="selectCombo('e',this)">עד 10 — 200 ₪</button>
+              <button class="clip-opt-btn combo-e" data-price="280" onclick="selectCombo('e',this)">עד 20 — 280 ₪</button>
+              <button class="clip-opt-btn combo-e" data-price="360" onclick="selectCombo('e',this)">עד 30 — 360 ₪</button>
+            </div>
+          </div>
+
+          <!-- TOTAL -->
+          <div id="clipPriceBox" style="display:none;background:var(--green-dim);border:1px solid var(--green);border-radius:10px;padding:12px 14px;margin-bottom:10px;display:flex;justify-content:space-between;align-items:center;">
+            <div style="font-size:13px;font-weight:600;" id="clipPriceLabel">—</div>
+            <div style="font-size:20px;font-weight:900;color:var(--green);" id="clipPriceTotal">—</div>
+          </div>
+
+          <input type="text" id="reqClipNote" placeholder="הערות נוספות (אופציונלי)" style="font-family:'Heebo',sans-serif;font-size:13px;background:var(--bg3);color:var(--text);border:1px solid var(--border);border-radius:8px;padding:10px 12px;width:100%;direction:rtl;margin-bottom:10px;">
+          <div class="form-btns">
+            <button class="btn-save" onclick="requestClip()">שלח הזמנה</button>
+            <button class="btn-cancel" onclick="hideStrip('reqClipStrip');document.getElementById('clipPlayerStrip').style.display='flex'">ביטול</button>
+          </div>
+        </div>
+      </div>
+      <div class="coach-strip" id="clipCoach"><button class="btn-add" onclick="showStrip('addClipStrip')">+ קליפ חדש</button></div>
+      <div class="player-strip" id="clipPlayerStrip" style="padding:14px 16px;"><button onclick="showStrip('reqClipStrip');this.parentElement.style.display='none'" style="width:100%;font-family:Heebo,sans-serif;font-size:16px;font-weight:900;padding:16px;background:var(--green);color:#fff;border:none;border-radius:12px;cursor:pointer;letter-spacing:-0.3px;box-shadow:0 4px 14px rgba(30,92,30,.35);display:flex;align-items:center;justify-content:center;gap:10px;"><span style="font-size:20px;">★</span><span>הכן לי קליפ ביצועים</span><span style="font-size:13px;font-weight:500;background:rgba(255,255,255,.2);padding:3px 10px;border-radius:20px;">בחר חבילה ←</span></button></div>
+    </div>
+  </div>
+</div>
+
+<!-- DAILY -->
+<div class="page" id="page-daily">
+  <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
+    <div style="font-size:14px;font-weight:700;">יומן יומי</div>
+    <button class="btn-player-a" onclick="openModal('addDayModal')">+ יום חדש</button>
+  </div>
+  <div id="dayList"><div class="empty">הוסף את היום הראשון שלך!</div></div>
+</div>
+
+<!-- GOALS -->
+<div class="page" id="page-goals">
+  <div class="sec">
+    <div class="sec-head" onclick="toggleSec(this)">
+      <div class="sec-head-left"><div class="sec-icon ic-green">↯</div><span class="sec-title">יעדים קצרי טווח</span></div>
+      <div style="display:flex;align-items:center;gap:8px;"><span class="sec-count">חודש–3 חודשים</span><span class="chevron open">▾</span></div>
+    </div>
+    <div class="sec-body open">
+      <div id="goalList0"><div class="empty">אין יעדים עדיין</div></div>
+      <div class="add-strip" id="addGoal0"><div class="inner-form"><input type="text" id="gt0" placeholder="תאר את היעד..."><div class="form-btns"><button class="btn-save" onclick="addGoal(0)">הוסף</button><button class="btn-cancel" onclick="hideStrip('addGoal0')">ביטול</button></div></div></div>
+      <div class="coach-strip" id="goalCoach0"><button class="btn-add" onclick="showStrip('addGoal0')">+ יעד קצר</button></div>
+    </div>
+  </div>
+  <div class="sec">
+    <div class="sec-head" onclick="toggleSec(this)">
+      <div class="sec-head-left"><div class="sec-icon ic-amber">◈</div><span class="sec-title">יעדים בינוניים</span></div>
+      <div style="display:flex;align-items:center;gap:8px;"><span class="sec-count">עונה זו</span><span class="chevron open">▾</span></div>
+    </div>
+    <div class="sec-body open">
+      <div id="goalList1"><div class="empty">אין יעדים עדיין</div></div>
+      <div class="add-strip" id="addGoal1"><div class="inner-form"><input type="text" id="gt1" placeholder="תאר את היעד..."><div class="form-btns"><button class="btn-save" onclick="addGoal(1)">הוסף</button><button class="btn-cancel" onclick="hideStrip('addGoal1')">ביטול</button></div></div></div>
+      <div class="coach-strip" id="goalCoach1"><button class="btn-add" onclick="showStrip('addGoal1')">+ יעד בינוני</button></div>
+    </div>
+  </div>
+  <div class="sec">
+    <div class="sec-head" onclick="toggleSec(this)">
+      <div class="sec-head-left"><div class="sec-icon ic-purple">★</div><span class="sec-title">יעדים ארוכי טווח</span></div>
+      <div style="display:flex;align-items:center;gap:8px;"><span class="sec-count">שנה ומעלה</span><span class="chevron open">▾</span></div>
+    </div>
+    <div class="sec-body open">
+      <div id="goalList2"><div class="empty">אין יעדים עדיין</div></div>
+      <div class="add-strip" id="addGoal2"><div class="inner-form"><input type="text" id="gt2" placeholder="תאר את היעד..."><div class="form-btns"><button class="btn-save" onclick="addGoal(2)">הוסף</button><button class="btn-cancel" onclick="hideStrip('addGoal2')">ביטול</button></div></div></div>
+      <div class="coach-strip" id="goalCoach2"><button class="btn-add" onclick="showStrip('addGoal2')">+ יעד ארוך</button></div>
+    </div>
+  </div>
+</div>
+
+<!-- MATCHES -->
+<div class="page" id="page-matches">
+  <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
+    <div style="font-size:14px;font-weight:700;">דוחות משחק</div>
+    <button class="btn-player-a" onclick="openModal('addMatchModal')">+ דוח חדש</button>
+  </div>
+  <div class="sec"><div class="sec-body open" style="border-top:none;"><div id="matchList"><div class="empty">אין דוחות עדיין</div></div></div></div>
+</div>
+
+<!-- VIDEOS PAGE (standalone) -->
+<div class="page" id="page-videos">
+  <div style="font-size:13px;color:var(--text2);padding:8px 0 12px;">ניתוחי וידיאו וקביעת פגישות מופיעים בטאב הפרופיל 👆</div>
+</div>
+
+</div><!-- appWrapper -->
+
+<!-- MODALS -->
+<div class="overlay" id="addDayModal" onclick="outsideClose(event,'addDayModal')">
+  <div class="modal">
+    <div class="modal-title">◈ יום חדש</div>
+    <label>תאריך</label><input id="day_date" placeholder="16 מאי 2025">
+    <label>שעות שינה</label>
+    <div class="sleep-slider-row"><input type="range" min="3" max="12" step="0.5" value="8" id="sleepSlider" oninput="document.getElementById('sleepVal').textContent=this.value"><span class="sleep-num" id="sleepVal">8</span></div>
+    <label>פעילויות היום</label>
+    <div class="act-picker">
+      <button class="act-pick-btn" data-act="gym" data-label="חדר כושר" onclick="toggleAct(this)">🏋️ חדר כושר</button>
+      <button class="act-pick-btn" data-act="tech" data-label="אימון טכניקה" onclick="toggleAct(this)">◆ אימון טכניקה</button>
+      <button class="act-pick-btn" data-act="fitness" data-label="אימון כושר" onclick="toggleAct(this)">🔥 אימון כושר</button>
+      <button class="act-pick-btn" data-act="run" data-label="ריצה" onclick="toggleAct(this)">🏃 ריצה</button>
+      <button class="act-pick-btn" data-act="stretch" data-label="מתיחות" onclick="toggleAct(this)">🧘 מתיחות</button>
+      <button class="act-pick-btn" data-act="coaching" data-label="אימון אישי" onclick="toggleAct(this)">👨‍🏫 אימון אישי</button>
+      <button class="act-pick-btn" data-act="video" data-label="ניתוח וידיאו" onclick="toggleAct(this)">▶ ניתוח וידיאו</button>
+      <button class="act-pick-btn" data-act="rest" data-label="מנוחה" onclick="toggleAct(this)">😴 מנוחה</button>
+    </div>
+    <label>ארוחת בוקר</label><input id="meal_morning" placeholder="מה אכלת?">
+    <label>ארוחת צהריים</label><input id="meal_noon" placeholder="מה אכלת?">
+    <label>ארוחת ערב</label><input id="meal_evening" placeholder="מה אכלת?">
+    <label>הערות</label><textarea id="meal_notes" placeholder="שתייה, חטיפים, תוספים..."></textarea>
+    <div class="modal-btns"><button class="btn-save" onclick="addDay()">שמור</button><button class="btn-cancel" onclick="closeModal('addDayModal')">ביטול</button></div>
+  </div>
+</div>
+
+<div class="overlay" id="addMatchModal" onclick="outsideClose(event,'addMatchModal')">
+  <div class="modal">
+    <div class="modal-title">◆ דוח משחק</div>
+    <label>נגד מי שיחקת?</label><input id="m_opp" placeholder="קדימה מול מכבי">
+    <label>תאריך</label><input id="m_date" placeholder="10 מאי 2025">
+    <label>דרג את עצמך מ-1 עד 10</label>
+    <div>
+      <div class="rating-input-row"><span class="rating-input-label">התקפה</span><div class="stars" id="sr_attack"></div></div>
+      <div class="rating-input-row"><span class="rating-input-label">הגנה</span><div class="stars" id="sr_defense"></div></div>
+      <div class="rating-input-row"><span class="rating-input-label">התקפה → הגנה</span><div class="stars" id="sr_att2def"></div></div>
+      <div class="rating-input-row"><span class="rating-input-label">הגנה → התקפה</span><div class="stars" id="sr_def2att"></div></div>
+      <div class="rating-input-row"><span class="rating-input-label">נייחים</span><div class="stars" id="sr_set"></div></div>
+    </div>
+    <label>מלל חופשי</label><textarea id="m_notes" placeholder="מה הרגשת במשחק?"></textarea>
+    <div class="modal-btns"><button class="btn-save" onclick="saveMatch()">שמור</button><button class="btn-cancel" onclick="closeModal('addMatchModal')">ביטול</button></div>
+  </div>
+</div>
+
+<div class="overlay" id="addPlayerModal" onclick="outsideClose(event,'addPlayerModal')">
+  <div class="modal">
+    <div class="modal-title">שחקן חדש</div>
+    <label>שם מלא</label><input id="np_name" placeholder="שם פרטי ושם משפחה">
+    <label>שנתון</label><input id="np_year" type="number" placeholder="2011">
+    <label>עמדה</label><input id="np_pos" placeholder="קשר, חלוץ, שוער...">
+    <label>קבוצה</label><input id="np_team" placeholder="שם הקבוצה">
+    <label>קוד גישה לשחקן</label><input id="np_code" placeholder="למשל: yosi2011">
+    <label>בליווי מתאריך</label><input id="np_since" placeholder="ינואר 2025">
+    <div class="modal-btns"><button class="btn-save" onclick="addPlayer()">הוסף</button><button class="btn-cancel" onclick="closeModal('addPlayerModal')">ביטול</button></div>
+  </div>
+</div>
+
+<div class="overlay" id="editModal" onclick="outsideClose(event,'editModal')">
+  <div class="modal">
+    <div class="modal-title">עריכת פרופיל</div>
+    <label>שם מלא</label><input id="ep_name">
+    <label>שנתון</label><input id="ep_year">
+    <label>עמדה</label><input id="ep_pos">
+    <label>קבוצה</label><input id="ep_team">
+    <label>בליווי מתאריך</label><input id="ep_since">
+    <div class="modal-btns"><button class="btn-save" onclick="saveProfile()">שמור</button><button class="btn-cancel" onclick="closeModal('editModal')">ביטול</button></div>
+  </div>
+</div>
+
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
+import { getDatabase, ref, set, get, push, update, onValue, remove } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-database.js";
+
+const firebaseConfig = {
+  apiKey: "AIzaSyAI8KelLM9iLmy5mCJTdZs4QrKyxaAhA4g",
+  authDomain: "yk-analysis.firebaseapp.com",
+  projectId: "yk-analysis",
+  storageBucket: "yk-analysis.firebasestorage.app",
+  messagingSenderId: "1534143231",
+  appId: "1:1534143231:web:6b5fb0eda4937cb4433aca",
+  databaseURL: "https://yk-analysis-default-rtdb.firebaseio.com"
+};
+
+const app = initializeApp(firebaseConfig);
+const db = getDatabase(app);
+
+let currentPlayerKey = null;
+let currentPlayerData = null;
+let mode = 'player';
+const rVals = {attack:0,defense:0,att2def:0,def2att:0,set:0};
+const selectedActs = new Set();
+const COACH_CODE = 'coach_yk2025';
+
+// ── INIT ──
+const savedCode = sessionStorage.getItem('playerCode');
+const savedKey = sessionStorage.getItem('playerKey');
+
+if (savedCode === COACH_CODE) {
+  hideLoading(); showApp(); document.getElementById("modeBar").style.display="flex"; setMode("coach"); loadAllPlayers();
+} else if (savedCode && savedKey) {
+  hideLoading(); showApp(); loadPlayer(savedKey);
+} else {
+  hideLoading(); showLogin();
+}
+
+function hideLoading(){ document.getElementById('loadingScreen').classList.add('hide'); }
+function showLogin(){ document.getElementById('loginScreen').classList.remove('hide'); }
+function showApp(){ document.getElementById('loginScreen').classList.add('hide'); document.getElementById('appWrapper').style.display='block'; }
+
+window.doLogin = async function(){
+  const code = document.getElementById('loginCode').value.trim().toLowerCase();
+  document.getElementById('loginErr').textContent='';
+  if(!code) return;
+  if(code === COACH_CODE){
+    sessionStorage.setItem('playerCode',code);
+    showApp(); document.getElementById("modeBar").style.display="flex"; setMode("coach"); loadAllPlayers(); return;
+  }
+  const snap = await get(ref(db,'players'));
+  if(snap.exists()){
+    for(const [key,p] of Object.entries(snap.val())){
+      if(p.code && p.code.toLowerCase()===code){
+        sessionStorage.setItem('playerCode',code);
+        sessionStorage.setItem('playerKey',key);
+        showApp(); loadPlayer(key); return;
+      }
+    }
+  }
+  document.getElementById('loginErr').textContent='קוד לא נמצא. נסה שוב.';
+}
+
+window.doLogout = function(){ sessionStorage.clear(); location.reload(); }
+
+// ── LOAD ──
+function loadAllPlayers(){
+  onValue(ref(db,'players'),(snap)=>{
+    const players = snap.exists()?snap.val():{};
+    const sel = document.getElementById('playerSel');
+    sel.innerHTML='';
+    for(const [key,p] of Object.entries(players)){
+      const opt=document.createElement('option');
+      opt.value=key; opt.textContent=`${p.name} — שנתון ${p.year}`;
+      sel.appendChild(opt);
+    }
+    if(Object.keys(players).length>0) loadPlayer(Object.keys(players)[0]);
+  });
+}
+
+window.switchPlayer = function(key){ loadPlayer(key); }
+
+function loadPlayer(key){
+  currentPlayerKey=key;
+  onValue(ref(db,`players/${key}`),(snap)=>{
+    if(!snap.exists()) return;
+    currentPlayerData=snap.val();
+    renderPlayer(currentPlayerData);
+  });
+}
+
+function renderPlayer(p){
+  document.getElementById('headerName').textContent = p.name||'—';
+  document.getElementById('heroName').textContent = p.name||'—';
+  document.getElementById('heroSub').textContent = p.since?'בליווי מ-'+p.since:'';
+  document.getElementById('tagYear').textContent = p.year?'שנתון '+p.year:'';
+  document.getElementById('tagPos').textContent = p.pos||'';
+  document.getElementById('tagTeam').textContent = p.team||'';
+  document.getElementById('heroAvatar').textContent = p.name?p.name.split(' ').map(w=>w[0]).join(''):'—';
+  document.getElementById('ep_name').value=p.name||'';
+  document.getElementById('ep_year').value=p.year||'';
+  document.getElementById('ep_pos').value=p.pos||'';
+  document.getElementById('ep_team').value=p.team||'';
+  document.getElementById('ep_since').value=p.since||'';
+
+  renderList('logList',p.trainings,renderLog,'אין אימונים עדיין');
+  renderList('vidList',p.videos,renderVid,'אין ניתוחים עדיין');
+  renderList('clipList',p.clips,renderClip,'אין קליפים עדיין');
+  renderList('matchList',p.matches,renderMatch,'אין דוחות עדיין');
+  renderList('dayList',p.days,renderDay,'הוסף את היום הראשון שלך!');
+  renderList('goalList0',p.goals0,renderGoal,'אין יעדים עדיין');
+  renderList('goalList1',p.goals1,renderGoal,'אין יעדים עדיין');
+  renderList('goalList2',p.goals2,renderGoal,'אין יעדים עדיין');
+  renderSlots('slotListTraining',p.slotsTraining,'training');
+  renderSlots('slotListVideo',p.slotsVideo,'video');
+  renderClipRequests(p.clipRequests);
+
+  document.getElementById('logCount').textContent = p.trainings?`${Object.keys(p.trainings).length} אימונים`:'0 אימונים';
+  document.getElementById('vidCount').textContent = p.videos?`${Object.keys(p.videos).length} ניתוחים`:'0 ניתוחים';
+  document.getElementById('clipCount').textContent = p.clips?`${Object.keys(p.clips).length} קליפים`:'0 קליפים';
+  document.getElementById('stTr').textContent = p.trainings?Object.keys(p.trainings).length:0;
+  document.getElementById('stVid').textContent = p.videos?Object.keys(p.videos).length:0;
+  document.getElementById('stDays').textContent = p.days?Object.keys(p.days).length:0;
+}
+
+// ── RENDER ──
+function renderList(listId,data,renderFn,emptyMsg){
+  const el=document.getElementById(listId); if(!el) return;
+  if(!data||Object.keys(data).length===0){el.innerHTML=`<div class="empty">${emptyMsg}</div>`;return;}
+  el.innerHTML=Object.entries(data).sort((a,b)=>(b[1].ts||0)-(a[1].ts||0)).map(([k,v])=>renderFn(k,v)).join('');
+}
+
+function renderLog(key,d){
+  return `<div class="log-row">
+    <div class="log-date-lbl">${d.date||''}</div>
+    <div class="log-title">${d.title||''}</div>
+    ${d.location?`<div class="log-meta"><span class="log-chip blue">◉ ${d.location}</span></div>`:''}
+    ${d.good?`<div class="log-point"><div class="log-dot" style="background:var(--green)"></div><span>${d.good}</span></div>`:''}
+    ${d.work?`<div class="log-point"><div class="log-dot" style="background:var(--amber)"></div><span>${d.work}</span></div>`:''}
+  </div>`;
+}
+
+function renderVid(key,d){
+  return `<div class="vid-row">
+    <a class="vid-thumb" href="${d.link||'#'}" target="_blank">▶️</a>
+    <div class="vid-info">
+      <div class="vid-title">${d.title||''}${d.date?' — '+d.date:''}</div>
+      <div class="vid-meta-txt">${d.notes||''}</div>
+      ${d.location?`<div class="vid-meta-txt">◉ ${d.location}</div>`:''}
+      ${d.link?`<a class="vid-link" href="${d.link}" target="_blank">▶ פתח סרטון</a>`:''}
+    </div>
+  </div>`;
+}
+
+function renderClip(key,d){
+  return `<div class="clip-row"><div><div class="clip-name">${d.name||''}</div><div class="clip-date-lbl">${d.date||''}</div></div><a class="clip-btn-watch" href="${d.link||'#'}" target="_blank">▶ צפייה</a></div>`;
+}
+
+function renderMatch(key,d){
+  const labels=['התקפה','הגנה','התקפה→הגנה','הגנה→התקפה','נייחים'];
+  const keys=['attack','defense','att2def','def2att','set'];
+  const grid=keys.map((k,i)=>{const v=d.ratings?.[k]||0;const cls=v>=7?'high':v>=5?'mid':'low';return `<div class="rating-row"><span class="rating-label">${labels[i]}</span><span class="rating-val ${cls}">${v||'—'}</span></div>`;}).join('');
+  return `<div class="match-item"><div class="match-header"><div class="match-title-txt">${d.opp||''}</div><div class="match-date-lbl">${d.date||''}</div></div><div class="ratings-grid">${grid}</div>${d.notes?`<div class="match-notes">${d.notes}</div>`:''}</div>`;
+}
+
+function renderGoal(key,d){
+  const sc=d.state==='done'?'done':d.state==='wip'?'wip':'';
+  const check=d.state==='done'?'✓':'';
+  const pc=d.state==='done'?'pill-green':d.state==='wip'?'pill-amber':'pill-gray';
+  const pt=d.state==='done'?'הושג':d.state==='wip'?'בתהליך':'טרם התחיל';
+  return `<div class="goal-row" data-key="${key}"><div class="goal-check ${sc}" onclick="cycleGoal(this,'${key}')">${check}</div><div class="goal-text">${d.text||''}</div><span class="pill ${pc}">${pt}</span></div>`;
+}
+
+function renderDay(key,d){
+  const sleepPct=Math.min(100,Math.round((parseFloat(d.sleep)||0)/10*100));
+  const sleepColor=(d.sleep>=7)?'var(--blue)':(d.sleep>=6)?'var(--amber)':'var(--red)';
+  const actLabels={gym:'חדר כושר',tech:'אימון טכניקה',fitness:'אימון כושר',run:'ריצה',stretch:'מתיחות',coaching:'אימון אישי',video:'ניתוח וידיאו',rest:'מנוחה'};
+  const actsHTML=d.acts?d.acts.map(a=>`<span class="act-chip act-${a}">${actLabels[a]||a}</span>`).join(''):'';
+  const mealsHTML=[d.morning?`<div class="meal-item"><div class="meal-dot"></div>בוקר: ${d.morning}</div>`:'',d.noon?`<div class="meal-item"><div class="meal-dot"></div>צהריים: ${d.noon}</div>`:'',d.evening?`<div class="meal-item"><div class="meal-dot"></div>ערב: ${d.evening}</div>`:''].join('');
+  return `<div class="day-card"><div class="day-header"><div class="day-date-title">${d.date||''}</div></div><div class="day-body">
+    <div class="sleep-row"><div class="sleep-icon">😴</div><div class="sleep-info"><div class="sleep-label">שעות שינה</div><div class="sleep-val">${d.sleep} שעות</div><div class="sleep-bar"><div class="sleep-fill" style="width:${sleepPct}%;background:${sleepColor}"></div></div></div></div>
+    ${actsHTML?`<div class="day-div"></div><div><div class="sleep-label" style="margin-bottom:6px;">פעילות</div><div class="activities-row">${actsHTML}</div></div>`:''}
+    ${mealsHTML||d.mealNotes?`<div class="day-div"></div><div class="meal-section"><div class="meal-lbl">🍽️ תזונה</div>${mealsHTML?`<div>${mealsHTML}</div>`:''}${d.mealNotes?`<div class="meal-note">${d.mealNotes}</div>`:''}</div>`:''}
+  </div></div>`;
+}
+
+function renderSlots(containerId, slots, type){
+  const el=document.getElementById(containerId); if(!el) return;
+  if(!slots||Object.keys(slots).length===0){el.innerHTML='';return;}
+  const playerKey=currentPlayerKey;
+  el.innerHTML=Object.entries(slots).map(([key,s])=>{
+    const isPending=s.status==='pending';
+    const isApproved=s.status==='approved';
+    const isMine=s.requestedBy===playerKey;
+    const isTaken=!!s.requestedBy;
+    let statusHtml='';
+    let actionHtml='';
+    if(isMine && isPending){
+      // שחקן שלח בקשה, מחכה לאישור
+      statusHtml=`<span class="slot-status slot-booked">ממתין לאישור</span>`;
+      actionHtml=`<button class="btn-cancel-book" onclick="cancelSlot('${type}','${key}')">בטל בקשה</button>`;
+    } else if(isMine && isApproved){
+      // אושר
+      statusHtml=`<span class="slot-status slot-mine">מאושר ✓</span>`;
+      actionHtml=mode==='coach'?`<button class="btn-cancel-book" onclick="cancelSlot('${type}','${key}')">בטל</button>`:'';
+    } else if(isTaken && mode==='coach'){
+      // מאמן רואה בקשה ממישהו
+      const statusLabel=isPending?'בקשה ממתינה':'מאושר';
+      const statusClass=isPending?'slot-booked':'slot-mine';
+      statusHtml=`<span class="slot-status ${statusClass}">${statusLabel}</span>`;
+      if(isPending){
+        actionHtml=`<button class="btn-book" onclick="approveSlot('${type}','${key}')">אשר</button>
+                    <button class="btn-cancel-book" onclick="cancelSlot('${type}','${key}')" style="margin-right:4px;">דחה</button>`;
+      } else {
+        actionHtml=`<button class="btn-cancel-book" onclick="cancelSlot('${type}','${key}')">בטל</button>`;
+      }
+    } else if(isTaken){
+      // תפוס על ידי מישהו אחר
+      statusHtml=`<span class="slot-status slot-booked">תפוס</span>`;
+    } else {
+      // פנוי
+      statusHtml=`<span class="slot-status slot-open">פנוי</span>`;
+      if(mode!=='coach') actionHtml=`<button class="btn-book" onclick="bookSlot('${type}','${key}')">שלח בקשה</button>`;
+      else actionHtml=`<button class="btn-cancel-book" onclick="removeSlot('${type}','${key}')">הסר</button>`;
+    }
+    return `<div class="slot-item">
+      <div class="slot-info"><div class="slot-time">${s.day||''}</div><div class="slot-location">◉ ${s.location||''}</div></div>
+      <div style="display:flex;align-items:center;gap:6px;">${statusHtml}${actionHtml}</div>
+    </div>`;
+  }).join('');
+
+  const bookLabel=document.getElementById(type==='training'?'bookingLabel':'vidBookingLabel');
+  if(bookLabel) bookLabel.style.display='block';
+}
+
+function renderClipRequests(reqs){
+  const el=document.getElementById('clipReqList'); if(!el) return;
+  if(!reqs||Object.keys(reqs).length===0){el.innerHTML='';return;}
+  el.innerHTML=Object.entries(reqs).sort((a,b)=>(b[1].ts||0)-(a[1].ts||0)).map(([key,r])=>`
+    <div class="req-row">
+      <div class="req-title">★ ${r.label||'בקשת קליפ'}${r.price?' — '+r.price+' ₪':''}</div>
+      ${r.note?'<div style="font-size:12px;color:var(--text2);margin-top:2px;">'+r.note+'</div>':''}
+      <div class="req-date">${new Date(r.ts).toLocaleDateString('he-IL')}</div>
+      <span class="req-status ${r.done?'req-done':'req-pending'}">${r.done?'הושלם':'ממתין לטיפול'}</span>
+      ${mode==='coach'&&!r.done?'<button style="font-family:Heebo,sans-serif;font-size:11px;margin-top:4px;padding:3px 10px;background:var(--green);color:#fff;border:none;border-radius:6px;cursor:pointer;" onclick="markReqDone("'+key+'")">סמן כהושלם</button>':''}
+    </div>`).join('');
+}
+
+// ── SLOTS ──
+window.addSlot = async function(type){
+  const dayEl=document.getElementById(type==='training'?'slotTrainingDay':'slotVideoDay');
+  const locEl=document.getElementById(type==='training'?'slotTrainingLoc':'slotVideoLoc');
+  const day=dayEl.value.trim(); const loc=locEl.value.trim();
+  if(!day||!loc) return;
+  await push(ref(db,`players/${currentPlayerKey}/slots${type==='training'?'Training':'Video'}`),{day,location:loc,ts:Date.now()});
+  dayEl.value=''; locEl.value='';
+  hideStrip(type==='training'?'addSlotTrainingStrip':'addSlotVideoStrip');
+}
+
+window.bookSlot = async function(type,key){
+  // שולח בקשה — ממתין לאישור מאמן
+  await update(ref(db,`players/${currentPlayerKey}/slots${type==='training'?'Training':'Video'}/${key}`),{
+    requestedBy: currentPlayerKey,
+    status: 'pending'
+  });
+  showSaving();
+}
+
+window.approveSlot = async function(type,key){
+  // מאמן מאשר
+  await update(ref(db,`players/${currentPlayerKey}/slots${type==='training'?'Training':'Video'}/${key}`),{
+    status: 'approved'
+  });
+  showSaving();
+}
+
+window.cancelSlot = async function(type,key){
+  // ביטול — מנקה בקשה
+  await update(ref(db,`players/${currentPlayerKey}/slots${type==='training'?'Training':'Video'}/${key}`),{
+    requestedBy: null,
+    status: null
+  });
+  showSaving();
+}
+
+window.removeSlot = async function(type,key){
+  await remove(ref(db,`players/${currentPlayerKey}/slots${type==='training'?'Training':'Video'}/${key}`));
+}
+
+// ── CLIP ORDER ──
+let clipType='watch', clipWatchPrice=0, clipEditPrice=0, clipWatchLabel='', clipEditLabel='';
+
+window.setClipType = function(type){
+  clipType=type;
+  ['watch','edit','combo'].forEach(t=>{
+    const btn=document.getElementById('clipType'+t.charAt(0).toUpperCase()+t.slice(1));
+    const isActive=t===type;
+    btn.style.background=isActive?'var(--green)':'none';
+    btn.style.color=isActive?'#fff':'var(--text2)';
+    btn.style.borderColor=isActive?'var(--green)':'var(--border)';
+    document.getElementById('clipOpt'+t.charAt(0).toUpperCase()+t.slice(1)).style.display=t===type?'block':'none';
+  });
+  clipWatchPrice=0; clipEditPrice=0; clipWatchLabel=''; clipEditLabel='';
+  updateClipPrice();
+  document.querySelectorAll('.clip-opt-btn').forEach(b=>b.classList.remove('selected'));
+}
+
+window.selectWatchOpt = function(btn){
+  const parent=btn.closest('#clipOptWatch,#clipOptEdit');
+  parent.querySelectorAll('.clip-opt-btn').forEach(b=>b.classList.remove('selected'));
+  btn.classList.add('selected');
+  if(clipType==='watch'){clipWatchPrice=parseInt(btn.dataset.price);clipWatchLabel=btn.dataset.label;}
+  else{clipEditPrice=parseInt(btn.dataset.price);clipEditLabel=btn.dataset.label;}
+  updateClipPrice();
+}
+
+window.selectCombo = function(part, btn){
+  btn.closest('div').querySelectorAll('.clip-opt-btn').forEach(b=>b.classList.remove('selected'));
+  btn.classList.add('selected');
+  if(part==='w'){clipWatchPrice=parseInt(btn.dataset.price);clipWatchLabel=btn.textContent.split('—')[0].trim();}
+  else{clipEditPrice=parseInt(btn.dataset.price);clipEditLabel=btn.textContent.split('—')[0].trim();}
+  updateClipPrice();
+}
+
+function updateClipPrice(){
+  const box=document.getElementById('clipPriceBox');
+  const total=clipWatchPrice+clipEditPrice;
+  if(total===0){box.style.display='none';return;}
+  box.style.display='flex';
+  let label='';
+  if(clipType==='watch') label=clipWatchLabel;
+  else if(clipType==='edit') label=clipEditLabel;
+  else label=[clipWatchLabel,clipEditLabel].filter(Boolean).join(' + ');
+  document.getElementById('clipPriceLabel').textContent=label;
+  document.getElementById('clipPriceTotal').textContent=total+' ₪';
+}
+
+window.requestClip = async function(){
+  const total=clipWatchPrice+clipEditPrice;
+  if(total===0){alert('אנא בחר פאקג׳ קליפ');return;}
+  const note=document.getElementById('reqClipNote').value.trim();
+  let label='';
+  if(clipType==='watch') label=clipWatchLabel;
+  else if(clipType==='edit') label=clipEditLabel;
+  else label=[clipWatchLabel,clipEditLabel].filter(Boolean).join(' + ');
+  await push(ref(db,`players/${currentPlayerKey}/clipRequests`),{
+    type:clipType, label, price:total, note, done:false, ts:Date.now()
+  });
+  document.getElementById('reqClipNote').value='';
+  clipWatchPrice=0; clipEditPrice=0;
+  document.querySelectorAll('.clip-opt-btn').forEach(b=>b.classList.remove('selected'));
+  document.getElementById('clipPriceBox').style.display='none';
+  hideStrip('reqClipStrip');
+  document.getElementById('clipPlayerStrip').style.display='flex';
+  showSaving();
+}
+
+window.markReqDone = async function(key){
+  await update(ref(db,`players/${currentPlayerKey}/clipRequests/${key}`),{done:true});
+}
+
+// ── SAVES ──
+function showSaving(){ const s=document.getElementById('savingIndicator'); s.classList.add('show'); setTimeout(()=>s.classList.remove('show'),1500); }
+
+window.addLog = async function(){
+  const title=document.getElementById('logTitleIn').value.trim(); if(!title) return;
+  await push(ref(db,`players/${currentPlayerKey}/trainings`),{date:document.getElementById('logDateIn').value.trim(),title,good:document.getElementById('logGoodIn').value.trim(),work:document.getElementById('logWorkIn').value.trim(),ts:Date.now()});
+  ['logDateIn','logTitleIn','logGoodIn','logWorkIn'].forEach(id=>document.getElementById(id).value='');
+  hideStrip('addLogStrip'); showSaving();
+}
+window.addVid = async function(){
+  const title=document.getElementById('vidTitleIn').value.trim(); if(!title) return;
+  await push(ref(db,`players/${currentPlayerKey}/videos`),{title,date:document.getElementById('vidDateIn').value.trim(),link:document.getElementById('vidLinkIn').value.trim(),notes:document.getElementById('vidNotesIn').value.trim(),ts:Date.now()});
+  ['vidTitleIn','vidDateIn','vidLinkIn','vidNotesIn'].forEach(id=>document.getElementById(id).value='');
+  hideStrip('addVidStrip'); showSaving();
+}
+window.addClip = async function(){
+  const name=document.getElementById('clipNameIn').value.trim(); if(!name) return;
+  await push(ref(db,`players/${currentPlayerKey}/clips`),{name,date:document.getElementById('clipDateIn').value.trim(),link:document.getElementById('clipLinkIn').value.trim(),ts:Date.now()});
+  ['clipNameIn','clipDateIn','clipLinkIn'].forEach(id=>document.getElementById(id).value='');
+  hideStrip('addClipStrip'); showSaving();
+}
+window.addGoal = async function(tab){
+  const t=document.getElementById('gt'+tab).value.trim(); if(!t) return;
+  await push(ref(db,`players/${currentPlayerKey}/goals${tab}`),{text:t,state:'pending',ts:Date.now()});
+  document.getElementById('gt'+tab).value=''; hideStrip('addGoal'+tab);
+}
+window.cycleGoal = async function(el,key){
+  const tab=el.closest('[id^="goalList"]')?.id?.replace('goalList','')||'0';
+  const snap=await get(ref(db,`players/${currentPlayerKey}/goals${tab}/${key}`));
+  if(!snap.exists()) return;
+  const cur=snap.val().state||'pending';
+  const next=cur==='done'?'wip':cur==='wip'?'pending':'done';
+  await update(ref(db,`players/${currentPlayerKey}/goals${tab}/${key}`),{state:next});
+}
+window.saveMatch = async function(){
+  const opp=document.getElementById('m_opp').value.trim(); if(!opp) return;
+  await push(ref(db,`players/${currentPlayerKey}/matches`),{opp,date:document.getElementById('m_date').value.trim(),notes:document.getElementById('m_notes').value.trim(),ratings:{...rVals},ts:Date.now()});
+  ['m_opp','m_date','m_notes'].forEach(id=>document.getElementById(id).value='');
+  Object.keys(rVals).forEach(k=>rVals[k]=0); buildStars();
+  closeModal('addMatchModal'); showSaving();
+}
+window.addDay = async function(){
+  const date=document.getElementById('day_date').value.trim(); if(!date) return;
+  await push(ref(db,`players/${currentPlayerKey}/days`),{date,sleep:parseFloat(document.getElementById('sleepSlider').value),acts:[...selectedActs],morning:document.getElementById('meal_morning').value.trim(),noon:document.getElementById('meal_noon').value.trim(),evening:document.getElementById('meal_evening').value.trim(),mealNotes:document.getElementById('meal_notes').value.trim(),ts:Date.now()});
+  ['day_date','meal_morning','meal_noon','meal_evening','meal_notes'].forEach(id=>document.getElementById(id).value='');
+  document.getElementById('sleepSlider').value=8; document.getElementById('sleepVal').textContent='8';
+  selectedActs.clear(); document.querySelectorAll('.act-pick-btn').forEach(b=>b.className='act-pick-btn');
+  closeModal('addDayModal'); showSaving();
+}
+window.addPlayer = async function(){
+  const name=document.getElementById('np_name').value.trim(); if(!name) return;
+  const code=document.getElementById('np_code').value.trim(); if(!code){alert('חובה להזין קוד גישה!');return;}
+  const newRef=push(ref(db,'players'));
+  await set(newRef,{name,year:document.getElementById('np_year').value.trim(),pos:document.getElementById('np_pos').value.trim(),team:document.getElementById('np_team').value.trim(),code:code.toLowerCase(),since:document.getElementById('np_since').value.trim()});
+  ['np_name','np_year','np_pos','np_team','np_code','np_since'].forEach(id=>document.getElementById(id).value='');
+  closeModal('addPlayerModal');
+}
+window.saveProfile = async function(){
+  await update(ref(db,`players/${currentPlayerKey}`),{name:document.getElementById('ep_name').value.trim(),year:document.getElementById('ep_year').value.trim(),pos:document.getElementById('ep_pos').value.trim(),team:document.getElementById('ep_team').value.trim(),since:document.getElementById('ep_since').value.trim()});
+  showSaving(); closeModal('editModal');
+}
+
+// ── UI ──
+window.setMode = function(m){
+  mode=m;
+  document.querySelectorAll('.mode-btn').forEach((b,i)=>b.classList.toggle('active',(i===0&&m==='player')||(i===1&&m==='coach')));
+  const isCoach=m==='coach';
+  document.getElementById('playerBar').classList.toggle('show',isCoach);
+  document.getElementById('editBtn').classList.toggle('show',isCoach);
+  document.querySelectorAll('.coach-strip').forEach(el=>el.classList.toggle('show',isCoach));
+  if(currentPlayerData) renderPlayer(currentPlayerData);
+}
+window.switchPage = function(id,btn){
+  document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
+  document.querySelectorAll('.mtab').forEach(b=>b.classList.remove('active'));
+  document.getElementById('page-'+id).classList.add('active');
+  btn.classList.add('active');
+}
+window.toggleSec = function(head){
+  const body=head.nextElementSibling;
+  const ch=head.querySelector('.chevron');
+  body.classList.toggle('open');
+  ch.classList.toggle('open',body.classList.contains('open'));
+}
+window.toggleAct = function(btn){
+  const act=btn.dataset.act;
+  if(selectedActs.has(act)){selectedActs.delete(act);btn.className='act-pick-btn';}
+  else{selectedActs.add(act);btn.className=`act-pick-btn sel-${act}`;}
+}
+window.showStrip=function(id){document.getElementById(id).classList.add('show');}
+window.hideStrip=function(id){document.getElementById(id).classList.remove('show');}
+window.openModal=function(id){document.getElementById(id).classList.add('show');}
+window.closeModal=function(id){document.getElementById(id).classList.remove('show');}
+window.outsideClose=function(e,id){if(e.target.classList.contains('overlay'))closeModal(id);}
+
+function buildStars(){
+  ['attack','defense','att2def','def2att','set'].forEach(k=>{
+    const el=document.getElementById('sr_'+k); if(!el) return;
+    el.innerHTML='';
+    for(let i=1;i<=10;i++){
+      const b=document.createElement('button');
+      b.className='star-btn'+(rVals[k]===i?' sel':'');
+      b.textContent=i;
+      b.onclick=(function(key,val){return function(){rVals[key]=val;buildStars();};})(k,i);
+      el.appendChild(b);
+    }
+  });
+}
+buildStars();
+</script>
+</body>
+</html>
